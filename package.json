@@ -1,0 +1,17 @@
+{
+  "name": "cryptobot-polymarket-live",
+  "version": "12.0.0",
+  "description": "CryptoBot v12 — Paper + Live Trading on Polymarket via CLOB API",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node --max-old-space-size=512 server.js",
+    "setup": "node setup-keys.js"
+  },
+  "dependencies": {
+    "@polymarket/clob-client": "^5.2.1",
+    "@ethersproject/wallet": "^5.7.0",
+    "dotenv": "^16.4.5",
+    "ws": "^8.18.0"
+  }
+}

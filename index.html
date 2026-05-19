@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CryptoBot v12 — Polymarket Live</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080b10; --bg1:#0d1117; --bg2:#111827; --bg3:#1a2332;
+  --border:#1e2d3d; --border2:#2d4a6a;
+  --text:#e2e8f0; --text2:#94a3b8; --text3:#4a5568;
+  --up:#00d4aa; --up-dim:#003d30;
+  --down:#ff4560; --down-dim:#3d0010;
+  --amber:#f59e0b; --amber-dim:#2d1f00;
+  --blue:#3b82f6; --blue-dim:#0d1f3d;
+  --purple:#8b5cf6;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Space Grotesk',sans-serif;
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); font-size:13px; overflow-x:hidden }
+
+/* HEADER */
+.header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 20px; height:52px;
+  background:rgba(13,17,23,.98); border-bottom:1px solid var(--border);
+  position:sticky; top:0; z-index:100;
+}
+.logo { font-family:var(--mono); font-size:14px; font-weight:700; display:flex; align-items:center; gap:8px }
+.logo-dot { width:8px; height:8px; border-radius:50%; background:var(--up); animation:pulse 2s infinite }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.3;transform:scale(.6)} }
+.header-right { display:flex; align-items:center; gap:10px }
+.badge { padding:3px 8px; border-radius:3px; font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:.5px }
+.badge-ok  { background:var(--up-dim);   color:var(--up);   border:1px solid #005040 }
+.badge-off { background:var(--down-dim); color:var(--down); border:1px solid #5c0018 }
+.badge-wait{ background:var(--amber-dim);color:var(--amber);border:1px solid #5c3a00 }
+#clock { font-family:var(--mono); font-size:12px; color:var(--text2) }
+
+/* TOPBAR */
+.topbar { background:var(--bg1); border-bottom:1px solid var(--border); padding:8px 20px; display:flex; gap:20px; align-items:center; overflow-x:auto }
+.topbar::-webkit-scrollbar { height:0 }
+.stat { flex-shrink:0 }
+.stat-l { font-size:9px; color:var(--text3); font-family:var(--mono); letter-spacing:.5px; margin-bottom:2px }
+.stat-v { font-size:14px; font-weight:600; font-family:var(--mono) }
+.divider { width:1px; height:28px; background:var(--border); flex-shrink:0 }
+
+/* LAYOUT */
+.layout { display:grid; grid-template-columns:200px 1fr 240px; height:calc(100vh - 94px); overflow:hidden }
+
+/* SIDEBAR */
+.sb { background:var(--bg1); border-right:1px solid var(--border); overflow-y:auto; display:flex; flex-direction:column }
+.sb::-webkit-scrollbar { width:3px } .sb::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px }
+.sb-sec { padding:12px; border-bottom:1px solid var(--border) }
+.sb-lbl { font-size:9px; font-weight:600; letter-spacing:1.5px; color:var(--text3); text-transform:uppercase; font-family:var(--mono); margin-bottom:8px }
+.capital-big { font-size:22px; font-weight:700; font-family:var(--mono); text-align:center; padding:2px 0 }
+.capital-sub { font-size:11px; font-family:var(--mono); text-align:center; color:var(--text3) }
+.stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px }
+.stat-box { background:var(--bg2); border:1px solid var(--border); border-radius:4px; padding:6px }
+.stat-box .sl { font-size:9px; color:var(--text3); font-family:var(--mono); letter-spacing:.4px; margin-bottom:2px }
+.stat-box .sv { font-size:13px; font-weight:600; font-family:var(--mono) }
+.param-row { margin-bottom:8px }
+.param-hdr { display:flex; justify-content:space-between; font-size:10px; margin-bottom:3px }
+.param-name { color:var(--text2) } .param-val { color:var(--blue); font-family:var(--mono); font-weight:500 }
+input[type=range] { width:100%; -webkit-appearance:none; height:2px; background:var(--bg3); border-radius:1px; outline:none }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:10px; height:10px; border-radius:50%; background:var(--blue); cursor:pointer }
+
+/* MAIN */
+.main { overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px }
+.main::-webkit-scrollbar { width:3px } .main::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px }
+.ctrl { display:flex; align-items:center; gap:7px; flex-wrap:wrap }
+.btn { padding:6px 13px; border-radius:4px; border:1px solid var(--border2); background:var(--bg2); color:var(--text); font-family:var(--mono); font-size:11px; font-weight:500; cursor:pointer; transition:all .15s }
+.btn:hover { background:var(--bg3) }
+.btn-go   { background:var(--up-dim);    border-color:var(--up);    color:var(--up) }
+.btn-stop { background:var(--down-dim);  border-color:var(--down);  color:var(--down) }
+.btn-warn { background:var(--amber-dim); border-color:var(--amber); color:var(--amber) }
+.section-hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px }
+.sec-title { font-size:9px; font-weight:600; letter-spacing:1.2px; color:var(--text3); text-transform:uppercase; font-family:var(--mono) }
+
+/* CARDS GRID */
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:10px }
+.no-data { padding:30px; text-align:center; color:var(--text3); font-family:var(--mono); font-size:11px; grid-column:1/-1 }
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.blink { display:inline-block; width:5px; height:10px; background:var(--up); animation:blink 1s step-end infinite; vertical-align:middle }
+
+/* MARKET CARD */
+.mcard { background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:11px; transition:border-color .2s }
+.mcard.poly-live { border-left:3px solid var(--up) }
+.mcard.bet-open  { border-color:var(--blue); box-shadow:0 0 8px rgba(59,130,246,.2) }
+.mcard.bet-won   { border-color:var(--up) }
+.mcard.bet-lost  { border-color:var(--down) }
+
+/* Card header */
+.mc-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px }
+.mc-asset { font-size:13px; font-weight:700; font-family:var(--mono) }
+.mc-tf    { font-size:10px; color:var(--text3); font-family:var(--mono); margin-top:1px }
+.mc-timer { text-align:right }
+.mc-time  { font-size:16px; font-weight:700; font-family:var(--mono) }
+.mc-pct   { font-size:9px; color:var(--text3); font-family:var(--mono) }
+
+/* Precio cripto */
+.mc-price-row { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:7px }
+.mc-price-box { display:flex; flex-direction:column; gap:2px; padding:6px 8px; background:var(--bg3); border:1px solid var(--border); border-radius:4px }
+.mc-price-box.target-box { border-color:var(--amber); background:rgba(245,158,11,.06) }
+.mc-price-lbl { font-size:8px; font-family:var(--mono); font-weight:600; letter-spacing:.8px; text-transform:uppercase; color:var(--text3) }
+.mc-price-cur { font-size:15px; font-weight:700; font-family:var(--mono) }
+.mc-price-change { font-size:9px; font-family:var(--mono); font-weight:600 }
+.mc-price-ref { font-size:15px; font-weight:700; font-family:var(--mono); color:var(--amber) }
+.mc-price-ref-sub { font-size:9px; font-family:var(--mono); color:var(--text3) }
+.mc-price-loading { font-size:11px; font-family:var(--mono); color:var(--text3) }
+
+/* BARRA UP/DOWN — el núcleo */
+.odds-bar-wrap { margin:7px 0 }
+.odds-labels { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px }
+.odds-up   { font-size:18px; font-weight:700; color:var(--up);   font-family:var(--mono) }
+.odds-down { font-size:18px; font-weight:700; color:var(--down); font-family:var(--mono) }
+.odds-mid  { font-size:9px; color:var(--text3); font-family:var(--mono) }
+.odds-track { height:16px; background:var(--down-dim); border-radius:8px; overflow:hidden; border:1px solid var(--border); position:relative }
+.odds-fill  { height:100%; background:linear-gradient(90deg,#005040,var(--up)); border-radius:8px; transition:width .6s ease; position:relative }
+.odds-fill::after { content:''; position:absolute; right:0; top:50%; transform:translateY(-50%); width:3px; height:80%; background:rgba(255,255,255,.8); border-radius:2px }
+.odds-mid-line { position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(255,255,255,.25) }
+
+/* Barra de tiempo */
+.time-bar-wrap { margin:6px 0 }
+.time-bar-track { height:8px; background:var(--bg3); border-radius:4px; overflow:hidden; border:1px solid var(--border) }
+.time-bar-fill  { height:100%; border-radius:4px; transition:width .8s linear }
+
+/* Señal */
+.sig-row { display:flex; align-items:center; gap:6px; margin:6px 0 }
+.sig-pill { padding:3px 10px; border-radius:3px; font-size:10px; font-weight:700; font-family:var(--mono) }
+.sig-up   { background:var(--up-dim);  color:var(--up);   border:1px solid #005040 }
+.sig-down { background:var(--down-dim);color:var(--down); border:1px solid #5c0018 }
+.sig-wait { background:var(--bg3); color:var(--text3); border:1px solid var(--border) }
+.sig-close{ background:rgba(139,92,246,.2); color:var(--purple); border:1px solid #5b3ea0 }
+.sig-info { font-size:9px; color:var(--text2); font-family:var(--mono); margin-left:auto }
+
+/* Detalle apuesta */
+.bet-box { background:var(--bg3); border-radius:4px; padding:7px 8px; margin-top:6px; font-size:9px; font-family:var(--mono) }
+.bet-row { display:flex; justify-content:space-between; padding:2px 0 }
+.bet-k { color:var(--text3) } .bet-v { font-weight:600 }
+
+/* Timestamp de apuesta */
+.bet-stamp { font-size:9px; font-family:var(--mono); color:var(--amber); margin:3px 0 }
+
+/* Indicadores técnicos */
+.ta-grid { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-top:5px }
+.ta-pill { display:flex; align-items:center; justify-content:space-between; padding:3px 6px; border-radius:3px; font-size:8px; font-family:var(--mono); border:1px solid var(--border) }
+.ta-pill.ta-bull { background:rgba(0,212,170,.12); border-color:#005040; color:var(--up) }
+.ta-pill.ta-bear { background:rgba(255,69,96,.12); border-color:#5c0018; color:var(--down) }
+.ta-pill.ta-neut { background:var(--bg3); border-color:var(--border); color:var(--text3) }
+.ta-name { font-weight:700; font-size:8px }
+.ta-val  { font-size:8px; opacity:.9 }
+.ta-hdr  { font-size:8px; font-family:var(--mono); color:var(--text3); margin-top:5px; margin-bottom:2px; letter-spacing:.5px; text-transform:uppercase }
+
+/* Posiciones abiertas */
+.open-panel { background:var(--bg2); border:1px solid var(--blue); border-radius:6px; padding:10px }
+.open-row { padding:7px 8px; background:var(--bg3); border-radius:4px; margin-bottom:5px; border-left:3px solid var(--blue) }
+.open-row.win-side { border-left-color:var(--up) }
+.open-row.lose-side{ border-left-color:var(--down) }
+.open-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:3px }
+.open-asset { font-weight:700; font-family:var(--mono); font-size:11px }
+.open-dir-up   { color:var(--up);   font-weight:700; font-family:var(--mono) }
+.open-dir-down { color:var(--down); font-weight:700; font-family:var(--mono) }
+.open-pnl { font-family:var(--mono); font-size:12px; font-weight:700 }
+.open-details { font-size:9px; font-family:var(--mono); color:var(--text3); display:flex; gap:8px; flex-wrap:wrap }
+
+/* Tabla historial */
+.tbl-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:6px; overflow:hidden }
+.tbl { width:100%; border-collapse:collapse }
+.tbl th { font-size:9px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:var(--text3); padding:7px 9px; text-align:left; border-bottom:1px solid var(--border); font-family:var(--mono) }
+.tbl td { padding:6px 9px; font-size:10px; border-bottom:1px solid var(--border); color:var(--text2); font-family:var(--mono) }
+.tbl tr:last-child td { border-bottom:none }
+.tbl tr:hover td { background:var(--bg3) }
+.td-pos { color:var(--up); font-weight:600 } .td-neg { color:var(--down); font-weight:600 } .td-pend { color:var(--amber) }
+
+/* Log */
+.log { background:var(--bg1); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font-size:10px; font-family:var(--mono); max-height:140px; overflow-y:auto; line-height:1.8 }
+.log::-webkit-scrollbar { width:3px } .log::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px }
+.ll { display:flex; gap:7px }
+.lt { color:var(--text3); flex-shrink:0 }
+.lm-info { color:var(--text2) } .lm-ok { color:var(--up) } .lm-warn { color:var(--amber) }
+.lm-err  { color:var(--down) } .lm-trade { color:var(--purple) } .lm-scan { color:var(--blue) }
+
+/* PANEL DERECHO */
+.rpanel { background:var(--bg1); border-left:1px solid var(--border); overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px }
+.rpanel::-webkit-scrollbar { width:3px } .rpanel::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px }
+.rcard { background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:10px }
+.rtitle { font-size:9px; font-weight:600; color:var(--blue); letter-spacing:.5px; margin-bottom:7px; font-family:var(--mono); text-transform:uppercase }
+.price-list { display:flex; flex-direction:column; gap:4px }
+.price-item { display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:var(--bg2); border:1px solid var(--border); border-radius:4px }
+.pi-sym { font-weight:700; font-size:11px; font-family:var(--mono) }
+.pi-price { font-size:12px; font-family:var(--mono); font-weight:600 }
+.pi-chg { font-size:10px; font-family:var(--mono) }
+.rrow { display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:1px solid var(--border); font-size:10px }
+.rrow:last-child { border-bottom:none }
+.rk { color:var(--text2) } .rv { font-family:var(--mono); font-weight:500 }
+.perf-wrap { height:65px; background:var(--bg2); border:1px solid var(--border); border-radius:4px; overflow:hidden }
+
+/* Colores por asset */
+.c-BTC { color:#f7931a } .c-ETH { color:#627eea } .c-SOL { color:#9945ff }
+.c-XRP { color:#00aae4 } .c-BNB { color:#f3ba2f } .c-DOGE { color:#c3a634 }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    CRYPTOBOT
+    <span style="color:var(--text3);font-weight:400;font-size:12px">v12</span>
+    <span class="badge badge-off" style="font-size:9px">PAPER</span>
+  </div>
+  <div class="header-right">
+    <span id="wsChip" class="badge badge-off">⬤ WS OFF</span>
+    <span id="polyChip" class="badge badge-off">Poly: 0 mkts</span>
+    <span id="clChip" class="badge badge-off">CL: —</span>
+    <span id="clock">--:--:--</span>
+    <span class="badge badge-off" id="statusChip">PARADO</span>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="stat"><div class="stat-l">CAPITAL</div><div class="stat-v" id="tb-capital">$93.59</div></div>
+  <div class="divider"></div>
+  <div class="stat"><div class="stat-l">P&L</div><div class="stat-v" id="tb-pnl" style="color:var(--text2)">$0.00</div></div>
+  <div class="divider"></div>
+  <div class="stat"><div class="stat-l">TRADES</div><div class="stat-v" id="tb-trades">0</div></div>
+  <div class="divider"></div>
+  <div class="stat"><div class="stat-l">WINRATE</div><div class="stat-v" id="tb-wr" style="color:var(--text2)">—</div></div>
+  <div class="divider"></div>
+  <div class="stat"><div class="stat-l">ABIERTAS</div><div class="stat-v" id="tb-open" style="color:var(--amber)">0</div></div>
+  <div class="divider"></div>
+  <div class="stat"><div class="stat-l">P&L HOY</div><div class="stat-v" id="tb-today" style="color:var(--text2)">$0.00</div></div>
+</div>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<div class="sb">
+  <div class="sb-sec">
+    <div class="sb-lbl">Capital</div>
+    <div class="capital-big" id="sb-capital">$93.59</div>
+    <div class="capital-sub" id="sb-sub" style="color:var(--text3)">+$0.00 (0.00%)</div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-lbl">Estadísticas</div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="sl">TRADES</div><div class="sv" id="st-trades" style="color:var(--blue)">0</div></div>
+      <div class="stat-box"><div class="sl">WINRATE</div><div class="sv" id="st-wr" style="color:var(--up)">—</div></div>
+      <div class="stat-box"><div class="sl">MEJOR</div><div class="sv" id="st-best" style="color:var(--up)">—</div></div>
+      <div class="stat-box"><div class="sl">PEOR</div><div class="sv" id="st-worst" style="color:var(--down)">—</div></div>
+    </div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-lbl">Parámetros</div>
+    <div class="param-row">
+      <div class="param-hdr"><span class="param-name">Conf. mínima</span><span class="param-val" id="pv-conf">72%</span></div>
+      <input type="range" min="65" max="97" step="1" value="72" oninput="setParam('confMin',+this.value,'pv-conf',v=>`${v}%`)">
+    </div>
+    <div class="param-row">
+      <div class="param-hdr"><span class="param-name">Tamaño apuesta</span><span class="param-val" id="pv-bet">$5</span></div>
+      <input type="range" min="5" max="50" step="1" value="5" oninput="setParam('betSize',+this.value,'pv-bet',v=>`$${v}`)">
+    </div>
+    <div class="param-row">
+      <div class="param-hdr"><span class="param-name">Máx. simultáneas</span><span class="param-val" id="pv-max">12</span></div>
+      <input type="range" min="1" max="20" step="1" value="12" oninput="setParam('maxBets',+this.value,'pv-max',v=>`${v}`)">
+    </div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-lbl">Activos (Chainlink)</div>
+    <div id="asset-checkboxes" style="display:flex;flex-direction:column;gap:4px">
+      <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--text2)">
+        <input type="checkbox" value="BTC" checked onchange="updateActiveAssets()"> <span style="color:#f7931a;font-weight:700">BTC</span> Bitcoin
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--text2)">
+        <input type="checkbox" value="ETH" checked onchange="updateActiveAssets()"> <span style="color:#627eea;font-weight:700">ETH</span> Ethereum
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--text2)">
+        <input type="checkbox" value="SOL" checked onchange="updateActiveAssets()"> <span style="color:#9945ff;font-weight:700">SOL</span> Solana
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--text2)">
+        <input type="checkbox" value="XRP" checked onchange="updateActiveAssets()"> <span style="color:#00aae4;font-weight:700">XRP</span> Ripple
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--text2)">
+        <input type="checkbox" value="BNB" onchange="updateActiveAssets()"> <span style="color:#f3ba2f;font-weight:700">BNB</span> Binance
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--text2)">
+        <input type="checkbox" value="DOGE" onchange="updateActiveAssets()"> <span style="color:#c3a634;font-weight:700">DOGE</span> Dogecoin
+      </label>
+    </div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-lbl">Temporalidades</div>
+    <div id="tf-checkboxes" style="display:flex;flex-direction:column;gap:4px">
+      <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--text2)">
+        <input type="checkbox" value="5m" checked onchange="updateActiveTimeframes()"> <span style="color:var(--up);font-weight:700">5m</span> 5 minutos
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--text2)">
+        <input type="checkbox" value="15m" checked onchange="updateActiveTimeframes()"> <span style="color:var(--blue);font-weight:700">15m</span> 15 minutos
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--text2)">
+        <input type="checkbox" value="1h" onchange="updateActiveTimeframes()"> <span style="color:var(--purple);font-weight:700">1h</span> 1 hora
+      </label>
+    </div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-lbl">Modo</div>
+    <div id="mode-display" style="font-family:var(--mono);font-size:12px;font-weight:700;text-align:center;padding:6px;border-radius:4px;background:var(--bg2);border:1px solid var(--border);color:var(--text3)">
+      PAPER
+    </div>
+    <div style="font-size:8px;font-family:var(--mono);color:var(--text3);text-align:center;margin-top:3px">
+      Configurar en .env → MODE=live
+    </div>
+  </div>
+  <div class="sb-sec" style="font-size:9px;font-family:var(--mono);color:var(--text3);line-height:1.9">
+    <div class="sb-lbl">Estrategia v12</div>
+    <span style="color:var(--up);font-weight:700">HIGH PRECISION</span><br>
+    Closing window 82–95%<br>
+    Triple confirmación<br>
+    Anti-contradicción<br>
+    <span style="color:var(--blue)">Objetivo: &gt;95% winrate</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="ctrl">
+    <button class="btn btn-go"   id="btn-start" onclick="startBot()">▶ INICIAR</button>
+    <button class="btn btn-stop" id="btn-stop"  onclick="stopBot()" style="display:none">■ DETENER</button>
+    <button class="btn" onclick="forceScan()">⟳ SCAN</button>
+    <button class="btn btn-warn" onclick="resetAll()">↺ RESET</button>
+    <span style="margin-left:auto;font-size:10px;font-family:var(--mono);color:var(--text3)" id="main-status">Esperando inicio…</span>
+  </div>
+
+  <!-- Posiciones abiertas -->
+  <div id="open-section" style="display:none">
+    <div class="section-hdr">
+      <span class="sec-title">Posiciones abiertas <span id="open-count" style="color:var(--blue)">(0)</span></span>
+      <span style="font-size:9px;font-family:var(--mono);color:var(--text3)" id="open-pnl-live">—</span>
+    </div>
+    <div class="open-panel" id="open-container"></div>
+  </div>
+
+  <!-- Mercados en vivo -->
+  <div>
+    <div class="section-hdr">
+      <span class="sec-title">Mercados Polymarket <span id="mkt-count" style="color:var(--blue)">(0)</span></span>
+      <span style="font-size:9px;font-family:var(--mono);color:var(--text3)" id="mkt-status">—</span>
+    </div>
+    <div class="cards" id="cards-container">
+      <div class="no-data">Pulsa INICIAR para conectar a Polymarket.<span class="blink"></span></div>
+    </div>
+  </div>
+
+  <!-- Historial -->
+  <div>
+    <div class="section-hdr">
+      <span class="sec-title">Historial</span>
+      <span style="font-size:9px;font-family:var(--mono);color:var(--text3)" id="hist-count">0 apuestas</span>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th>HORA</th><th>ACTIVO</th><th>TF</th><th>DIR</th>
+          <th>ODDS ENTRADA</th><th>€ / SHARES</th><th>SI GANA</th>
+          <th>CONF/SCR</th><th>P&L</th><th>ESTADO</th>
+        </tr></thead>
+        <tbody id="hist-body">
+          <tr><td colspan="10" style="text-align:center;color:var(--text3);padding:16px">Sin apuestas aún</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div>
+    <div class="section-hdr">
+      <span class="sec-title">Log</span>
+      <button class="btn" style="padding:2px 7px;font-size:9px" onclick="clearLog()">LIMPIAR</button>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<!-- PANEL DERECHO -->
+<div class="rpanel">
+  <div>
+    <div class="sec-title" style="margin-bottom:7px">Precios cripto en vivo</div>
+    <div class="price-list" id="price-list"></div>
+  </div>
+  <div class="rcard">
+    <div class="rtitle">Parámetros</div>
+    <div class="rrow"><span class="rk">Fuente datos</span><span class="rv" style="color:var(--up)">100% Polymarket</span></div>
+    <div class="rrow"><span class="rk">Conf. mínima</span><span class="rv" id="rp-conf" style="color:var(--blue)">72%</span></div>
+    <div class="rrow"><span class="rk">Tamaño apuesta</span><span class="rv" id="rp-bet" style="color:var(--amber)">$5</span></div>
+    <div class="rrow"><span class="rk">Máx. simultáneas</span><span class="rv" id="rp-max">12</span></div>
+    <div class="rrow"><span class="rk">Stop diario</span><span class="rv" style="color:var(--down)">$60</span></div>
+  </div>
+  <div class="rcard" style="border-color:var(--up);background:rgba(0,212,170,0.05)">
+    <div class="rtitle" style="color:var(--up)">Estrategia v10</div>
+    <div class="rrow"><span class="rk">Ventana entrada</span><span class="rv" style="color:var(--up)">82–95%</span></div>
+    <div class="rrow"><span class="rk">Gap odds mínimo</span><span class="rv" style="color:var(--up)">10¢</span></div>
+    <div class="rrow"><span class="rk">Score mínimo</span><span class="rv" style="color:var(--blue)">8/13</span></div>
+    <div class="rrow"><span class="rk">Anti-contradicción</span><span class="rv" style="color:var(--up)">✓ ON</span></div>
+    <div class="rrow"><span class="rk">Aceleración odds</span><span class="rv" style="color:var(--up)">✓ ON</span></div>
+    <div class="rrow"><span class="rk">Objetivo winrate</span><span class="rv" style="color:var(--amber)">&gt;95%</span></div>
+  </div>
+  <div>
+    <div class="sec-title" style="margin-bottom:5px">Curva de capital</div>
+    <div class="perf-wrap"><canvas id="perf-canvas" width="240" height="65"></canvas></div>
+  </div>
+  <div class="rcard">
+    <div class="rtitle">Control diario</div>
+    <div class="rrow"><span class="rk">P&L hoy</span><span class="rv" id="rp-today" style="color:var(--text2)">$0.00</span></div>
+    <div class="rrow"><span class="rk">Apuestas hoy</span><span class="rv" id="rp-count">0</span></div>
+  </div>
+</div>
+
+</div><!-- /layout -->
+
+
+<script>
+// ════════════════════════════════════════════════════════════
+// CRYPTOBOT v12 — PAPER + LIVE TRADING
+// Same strategy as v11. In live mode, orders are placed via
+// server API which calls the Polymarket CLOB SDK.
+// ════════════════════════════════════════════════════════════
+
+const WS_URL = 'ws://localhost:3456/ws';
+const HALF_SPREAD = 0.015;
+const MAX_TRADES_IN_MEMORY = 500;
+
+const ASSET_COLORS = {
+  BTC:'#f7931a', ETH:'#627eea', SOL:'#9945ff',
+  XRP:'#00aae4', BNB:'#f3ba2f', DOGE:'#c3a634',
+};
+
+const TF_CFG = {
+  '5m':  { sec:300,  entryPct:82, exitPct:95, closingPct:82, minOddsDiff:0.10, minScore:8, confMin:72 },
+  '15m': { sec:900,  entryPct:85, exitPct:95, closingPct:85, minOddsDiff:0.15, minScore:9, confMin:80 },
+  '1h':  { sec:3600, entryPct:86, exitPct:95, closingPct:86, minOddsDiff:0.15, minScore:9, confMin:82 },
+};
+
+const P = { confMin:72, betSize:5, maxBets:12, dailyStop:60 };
+
+const G = {
+  running: false,
+  capital: 93.59, start: 93.59, peak: 93.59,
+  trades: [], openBets: [],
+  dailyPnl: 0, dailyBets: 0, capHistory: [100],
+  liveMarkets: [],
+  windows: {},
+  // Server state
+  serverMode: 'paper',
+  tradingReady: false,
+  activeAssets: ['BTC','ETH','SOL','XRP'],
+  activeTimeframes: ['5m'],
+  availableAssets: ['BTC','ETH','SOL','XRP','BNB','DOGE'],
+};
+
+// ── State persistence ────────────────────────────────────────
+const STORAGE_KEY = 'cryptobot_v12_state';
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      capital: G.capital, start: G.start, peak: G.peak,
+      trades: G.trades.slice(0, 200), openBets: G.openBets,
+      dailyPnl: G.dailyPnl, dailyBets: G.dailyBets,
+      capHistory: G.capHistory.slice(-300), savedAt: Date.now(),
+    }));
+  } catch(e) {}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (Date.now() - s.savedAt > 7200000) return;
+    Object.assign(G, { capital: s.capital||100, start: s.start||100, peak: s.peak||100,
+      trades: s.trades||[], openBets: s.openBets||[], dailyPnl: s.dailyPnl||0,
+      dailyBets: s.dailyBets||0, capHistory: s.capHistory||[100] });
+    log(`Estado restaurado: $${G.capital.toFixed(2)}, ${G.trades.length} trades`, 'ok');
+  } catch(e) {}
+}
+
+// ── WebSocket ────────────────────────────────────────────────
+let ws = null;
+function connectWS() {
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  try {
+    ws = new WebSocket(WS_URL);
+    ws.onopen = () => { setChip('wsChip', true, '⬤ WS LIVE'); log('WebSocket conectado.', 'ok'); sendOpenBetSlugs(); sendActiveAssets(); sendActiveTimeframes(); };
+    ws.onmessage = (e) => { try { const msg = JSON.parse(e.data); if (msg.type === 'update') onLiveUpdate(msg); } catch(err) {} };
+    ws.onclose = () => { setChip('wsChip', false, '⬤ WS OFF'); setTimeout(connectWS, 3000); };
+    ws.onerror = () => { setChip('wsChip', null, '⬤ WS ERR'); };
+  } catch(e) { setTimeout(connectWS, 3000); }
+}
+function sendOpenBetSlugs() { if (ws?.readyState === 1) try { ws.send(JSON.stringify({ type: 'openBets', slugs: G.openBets.map(b => b.slug) })); } catch(e) {} }
+function sendActiveAssets() { if (ws?.readyState === 1) try { ws.send(JSON.stringify({ type: 'setAssets', assets: G.activeAssets })); } catch(e) {} }
+
+function updateActiveAssets() {
+  const checks = document.querySelectorAll('#asset-checkboxes input[type=checkbox]');
+  G.activeAssets = [...checks].filter(c => c.checked).map(c => c.value);
+  sendActiveAssets();
+}
+
+function updateActiveTimeframes() {
+  const checks = document.querySelectorAll('#tf-checkboxes input[type=checkbox]');
+  G.activeTimeframes = [...checks].filter(c => c.checked).map(c => c.value);
+  sendActiveTimeframes();
+}
+
+function sendActiveTimeframes() {
+  if (ws?.readyState === 1) try { ws.send(JSON.stringify({ type: 'setTimeframes', timeframes: G.activeTimeframes })); } catch(e) {}
+}
+
+// ── Process server update ────────────────────────────────────
+function onLiveUpdate(msg) {
+  if (msg.rtdsActive !== undefined) {
+    const pc = msg.clPricesCount || 0;
+    setChip('clChip', msg.rtdsActive ? true : pc > 0 ? null : false, msg.rtdsActive ? `CL: ${pc} feeds` : pc > 0 ? `CL: poll (${pc})` : 'CL: …');
+  }
+
+  if (msg.mode) {
+    G.serverMode = msg.mode;
+    G.tradingReady = msg.tradingReady || false;
+    const md = document.getElementById('mode-display');
+    if (md) {
+      if (msg.mode === 'live' && msg.tradingReady) {
+        md.textContent = '🔴 LIVE'; md.style.color = 'var(--down)'; md.style.borderColor = 'var(--down)';
+      } else if (msg.mode === 'live') {
+        md.textContent = '⚠️ LIVE (sin creds)'; md.style.color = 'var(--amber)'; md.style.borderColor = 'var(--amber)';
+      } else {
+        md.textContent = 'PAPER'; md.style.color = 'var(--text3)'; md.style.borderColor = 'var(--border)';
+      }
+    }
+  }
+
+  if (msg.betSize) { P.betSize = msg.betSize; $('pv-bet').textContent = `$${msg.betSize}`; }
+  if (msg.maxBets) { P.maxBets = msg.maxBets; $('pv-max').textContent = msg.maxBets; }
+  if (msg.dailyStop) { P.dailyStop = msg.dailyStop; }
+
+  if (msg.markets?.length > 0) {
+    G.liveMarkets = msg.markets;
+    setChip('polyChip', true, `Poly: ${msg.markets.length} mkts`);
+    renderPrices();
+  }
+
+  if (G.running) { updateWindowsFromLive(); renderCards(); renderOpenBets(); updateStats(); }
+}
+
+// ── Signal computation (IDENTICAL to v11) ────────────────────
+function computeSignal(mkt, win, pct, cfg, price) {
+  const none = (reason) => ({ dir: null, reason, conf: 0 });
+  if (pct < cfg.entryPct) return none(`⏱ ${pct.toFixed(0)}% — esperando ${cfg.entryPct}%`);
+  if (pct >= cfg.exitPct) return none(`⛔ ${pct.toFixed(0)}% — muy tarde`);
+
+  const oddsDiff = mkt.upOdds - mkt.downOdds;
+  const absOddsDiff = Math.abs(oddsDiff);
+  if (absOddsDiff < cfg.minOddsDiff) return none(`⚖️ gap ${(absOddsDiff*100).toFixed(1)}¢ < ${(cfg.minOddsDiff*100).toFixed(0)}¢`);
+
+  const polyDir = oddsDiff > 0 ? 'UP' : 'DOWN';
+  const ref = mkt.refPrice || win.windowStartPrice;
+  let priceFactor = 0, priceReason = '';
+  if (price && ref) {
+    const chgPct = (price - ref) / ref * 100;
+    if (chgPct > 0.10) { priceFactor = 3; priceReason = `Δ↑${chgPct.toFixed(3)}%`; }
+    else if (chgPct > 0.04) { priceFactor = 2; priceReason = `Δ↑${chgPct.toFixed(3)}%`; }
+    else if (chgPct > 0.01) { priceFactor = 1; priceReason = `Δ↑~`; }
+    else if (chgPct < -0.10) { priceFactor = -3; priceReason = `Δ↓${chgPct.toFixed(3)}%`; }
+    else if (chgPct < -0.04) { priceFactor = -2; priceReason = `Δ↓${chgPct.toFixed(3)}%`; }
+    else if (chgPct < -0.01) { priceFactor = -1; priceReason = `Δ↓~`; }
+    else { priceReason = `Δ~0`; }
+  }
+  const priceDir = priceFactor > 0 ? 'UP' : priceFactor < 0 ? 'DOWN' : null;
+  if (priceDir && priceDir !== polyDir && Math.abs(priceFactor) >= 2) return none(`🚫 Contradicción Poly=${polyDir} Precio=${priceDir}`);
+
+  // FILTRO: Margen mínimo precio vs refPrice
+  // Si el precio está demasiado cerca del ref, el resultado es una moneda al aire.
+  // Rechazar apuesta si la diferencia es menor del 0.03%
+  if (price && ref) {
+    const marginPct = Math.abs((price - ref) / ref * 100);
+    if (marginPct < 0.03) return none(`⚠️ Precio ~= ref (${marginPct.toFixed(4)}% < 0.03%) — moneda al aire`);
+  }
+
+  let score = 0; const reasons = [];
+  if (absOddsDiff > 0.30) { score += 5; reasons.push(`POLY${polyDir==='UP'?'↑↑↑':'↓↓↓'}`); }
+  else if (absOddsDiff > 0.20) { score += 4; reasons.push(`POLY${polyDir==='UP'?'↑↑':'↓↓'}`); }
+  else if (absOddsDiff > 0.12) { score += 3; reasons.push(`POLY${polyDir==='UP'?'↑':'↓'}`); }
+  else if (absOddsDiff >= 0.10) { score += 2; reasons.push(`POLY~`); }
+  if (oddsDiff < 0) score = -score;
+
+  if (win.oddsHistory?.length >= 12) {
+    const oh = win.oddsHistory;
+    const recentAvg = oh.slice(-5).reduce((a,x)=>a+x.up,0)/5;
+    const prevAvg = oh.slice(-10,-5).reduce((a,x)=>a+x.up,0)/5;
+    const accel = recentAvg - prevAvg;
+    if (accel > 0.04) { score += 3; reasons.push('ACCEL↑↑'); } else if (accel > 0.02) { score += 2; reasons.push('ACCEL↑'); } else if (accel > 0.005) { score += 1; reasons.push('ACCEL↑~'); }
+    else if (accel < -0.04) { score -= 3; reasons.push('ACCEL↓↓'); } else if (accel < -0.02) { score -= 2; reasons.push('ACCEL↓'); } else if (accel < -0.005) { score -= 1; reasons.push('ACCEL↓~'); }
+  }
+  score += priceFactor; if (priceReason) reasons.push(priceReason);
+
+  if (win.priceHistory?.length >= 6) {
+    const ph = win.priceHistory.slice(-8); let ups=0,downs=0;
+    for (let i=1;i<ph.length;i++) { if(ph[i].price>ph[i-1].price)ups++; else if(ph[i].price<ph[i-1].price)downs++; }
+    const tot=ph.length-1;
+    if(ups/tot>=0.80){score+=2;reasons.push('TREND↑↑');}else if(ups/tot>=0.60){score+=1;reasons.push('TREND↑');}
+    else if(downs/tot>=0.80){score-=2;reasons.push('TREND↓↓');}else if(downs/tot>=0.60){score-=1;reasons.push('TREND↓');}
+  }
+
+  const scoreDir = score > 0 ? 'UP' : score < 0 ? 'DOWN' : null;
+  if (!scoreDir) return none(`Señal neutra`);
+  if (scoreDir !== polyDir) return none(`🚫 Score contradice Poly`);
+  const absScore = Math.abs(score);
+  if (absScore < cfg.minScore) return none(`Score ${absScore} < ${cfg.minScore}`);
+
+  const odds = polyDir === 'UP' ? mkt.upOdds : mkt.downOdds;
+  if (odds < 0.80) return none(`Odds ${(odds*100).toFixed(0)}¢ < 80¢ — demasiado incierto`);
+  if (odds > 0.97) return none(`Odds ${(odds*100).toFixed(0)}¢ — saturado`);
+
+  const closingBonus = pct >= cfg.closingPct ? 1.05 : 1.0;
+  const oddsBonus = absOddsDiff > 0.25 ? 1.04 : 1.0;
+  const conf = Math.min((55 + (absScore / 13) * 45) * closingBonus * oddsBonus, 97);
+  if (conf < cfg.confMin) return none(`conf ${conf.toFixed(0)}% < ${cfg.confMin}%`);
+
+  reasons.push(`[${pct.toFixed(0)}%]`);
+  return { dir: polyDir, conf: parseFloat(conf.toFixed(1)), odds, reason: reasons.join(' '), closingMode: pct >= cfg.closingPct, score: absScore };
+}
+
+// ── Place bet (paper + live) ─────────────────────────────────
+function calcTrade(size, odds) {
+  const ask = Math.min(odds + HALF_SPREAD, 0.98);
+  const shares = size / ask;
+  return { odds, ask: parseFloat(ask.toFixed(4)), shares: parseFloat(shares.toFixed(4)),
+    profit: parseFloat((shares - size).toFixed(2)), loss: parseFloat((-size).toFixed(2)) };
+}
+
+async function placeBet(mkt, win, sig, currentPrice) {
+  if (win.betPlaced) return;
+  const trade = calcTrade(P.betSize, sig.odds);
+
+  win.betPlaced = true; win.betDir = sig.dir; win.betTrade = trade;
+  win.betConf = sig.conf; win.betScore = sig.score || 0;
+  win.betTime = new Date().toLocaleTimeString('es-ES');
+  win.betPrice = currentPrice || null;
+
+  const bet = {
+    id: Date.now() + '_' + Math.random().toString(36).slice(2),
+    time: win.betTime, asset: mkt.asset, tf: mkt.tf, slug: mkt.slug,
+    dir: sig.dir, size: P.betSize, odds: sig.odds, askPrice: trade.ask,
+    shares: trade.shares, profit: trade.profit, loss: trade.loss,
+    conf: sig.conf, score: sig.score || 0, closingMode: sig.closingMode,
+    endTs: mkt.endTs, refPrice: mkt.refPrice || win.windowStartPrice || currentPrice,
+    startPrice: currentPrice || null, currentPrice: currentPrice || null,
+    returnPct: parseFloat((trade.profit / P.betSize * 100).toFixed(1)),
+    status: 'open', pnl: null,
+    priceSnapshots: [], oddsSnapshots: [],
+    resolvedViaAPI: false,
+    // Live trading data
+    liveOrderId: null, liveOrderStatus: null,
+  };
+
+  // ── LIVE: Place real order via server API ──────────────────
+  if (G.serverMode === 'live' && G.tradingReady) {
+    const tokenId = sig.dir === 'UP' ? mkt.upTokenId : mkt.downTokenId;
+    if (tokenId) {
+      try {
+        log(`🔴 LIVE — Enviando ${sig.dir} ${mkt.asset}/${mkt.tf} $${P.betSize} @ ${(sig.odds*100).toFixed(1)}¢…`, 'trade');
+        const resp = await fetch('/api/trade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tokenId, price: parseFloat(sig.odds.toFixed(2)),
+            size: P.betSize, side: 'BUY',
+            negRisk: mkt.negRisk || false, tickSize: mkt.tickSize || '0.01',
+          }),
+        });
+        const result = await resp.json();
+        if (result.success && result.matched) {
+          bet.liveOrderId = result.data?.orderID || 'confirmed';
+          bet.liveOrderStatus = 'matched';
+          bet.liveSpent = result.effectiveDollars || P.betSize;
+          bet.liveShares = result.sharesGot || trade.shares;
+          bet.partial = result.partial || false;
+          const tag = result.partial ? '⚠️ PARCIAL' : '✅';
+          log(`${tag} LIVE — $${bet.liveSpent.toFixed(2)} → ${bet.liveShares.toFixed(2)} shares`, 'ok');
+        } else {
+          log(`❌ LIVE — No ejecutada: ${result.error}`, 'err');
+          // DO NOT add to trades or openBets — order didn't execute
+          win.betPlaced = false;
+          return;
+        }
+      } catch(err) {
+        log(`❌ LIVE — Error de red: ${err.message}`, 'err');
+        win.betPlaced = false;
+        return;
+      }
+    }
+  }
+
+  G.trades.unshift(bet);
+  G.openBets.push(bet);
+  G.dailyBets++;
+  sendOpenBetSlugs();
+
+  const modeTag = G.serverMode === 'live' && G.tradingReady ? '🔴' : '📄';
+  log(`${modeTag} ${sig.dir} ${mkt.asset}/${mkt.tf} | ${trade.shares.toFixed(2)} sh @ ${(trade.ask*100).toFixed(1)}¢ | +$${trade.profit.toFixed(2)} si gana | conf ${sig.conf.toFixed(0)}%`, 'trade');
+
+  if (G.trades.length > MAX_TRADES_IN_MEMORY) G.trades = G.trades.slice(0, MAX_TRADES_IN_MEMORY);
+  renderHistory(); updateStats(); saveState();
+}
+
+// ── Update windows ───────────────────────────────────────────
+function updateWindowsFromLive() {
+  const now = Math.floor(Date.now() / 1000);
+
+  // FIX: Track seen slots per asset+tf to skip the first round
+  if (!G._seenSlots) G._seenSlots = {};
+
+  for (const mkt of G.liveMarkets) {
+    const cfg = TF_CFG[mkt.tf]; if (!cfg) continue;
+    const slotStart = mkt.endTs ? (mkt.endTs - cfg.sec) : (Math.floor(now / cfg.sec) * cfg.sec);
+    const elapsed = now - slotStart;
+    const remaining = Math.max(0, mkt.endTs ? (mkt.endTs - now) : (cfg.sec - elapsed));
+    const pct = Math.min(100, (elapsed / cfg.sec) * 100);
+
+    // FIX: Track first round — skip betting until EVERY asset+tf has completed first window
+    const slotKey = `${mkt.asset}_${mkt.tf}`;
+    if (!G._seenSlots[slotKey]) {
+      G._seenSlots[slotKey] = { firstSlotStart: slotStart, count: 0 };
+    }
+    if (slotStart !== G._seenSlots[slotKey].lastSlotStart) {
+      G._seenSlots[slotKey].count++;
+      G._seenSlots[slotKey].lastSlotStart = slotStart;
+    }
+    const isFirstRound = G._seenSlots[slotKey].count <= 1;
+
+    // Also check: ALL active asset+tf combos must have passed their first round
+    const allReady = G.liveMarkets.every(m2 => {
+      const k2 = `${m2.asset}_${m2.tf}`;
+      return G._seenSlots[k2] && G._seenSlots[k2].count >= 2;
+    });
+    const shouldSkip = isFirstRound || !allReady;
+
+    if (!G.windows[mkt.slug]) G.windows[mkt.slug] = { betPlaced:false,betDir:null,betTrade:null,betConf:0,betTime:null,betPrice:null,windowStartPrice:null,priceHistory:[],oddsHistory:[],priceSnapshots:[],oddsSnapshots:[] };
+    const win = G.windows[mkt.slug];
+    const price = mkt.assetPrice || null;
+
+    if (mkt.refPrice && !win.refPrice) { win.refPrice = mkt.refPrice; win.windowStartPrice = mkt.refPrice; }
+    if (!win.refPrice && price && (!win.windowStartPrice || pct < 10)) { win.windowStartPrice = price; win.windowStartPriceEstimated = true; }
+
+    if (price) { win.priceHistory.push({ts:now,price}); if(win.priceHistory.length>100) win.priceHistory.shift(); }
+    win.oddsHistory.push({ts:now,up:mkt.upOdds,down:mkt.downOdds}); if(win.oddsHistory.length>60) win.oddsHistory.shift();
+    win.pct=pct; win.remaining=remaining; win.elapsed=elapsed; win.slotStart=slotStart;
+
+    if (win.betPlaced) updateBetSnapshots(mkt, win);
+
+    if (G.running && !win.betPlaced && G.openBets.length < P.maxBets && G.dailyPnl > -P.dailyStop) {
+      // FIX: Skip first round — not enough data for reliable signal
+      if (shouldSkip) {
+        win.lastSig = { dir: null, reason: '⏳ Calibrando — esperando primera ronda de todos los activos…', conf: 0 };
+      } else {
+        const sig = computeSignal(mkt, win, pct, cfg, price);
+        win.lastSig = sig;
+        if (sig.dir) placeBet(mkt, win, sig, price);
+      }
+    } else if (!win.betPlaced) {
+      if (shouldSkip) {
+        win.lastSig = { dir: null, reason: '⏳ Calibrando — esperando primera ronda de todos los activos…', conf: 0 };
+      } else {
+        win.lastSig = computeSignal(mkt, win, pct, cfg, price);
+      }
+    }
+  }
+  resolveBets();
+
+  // Cleanup windows
+  const slugsWithBets = new Set(G.openBets.map(b=>b.slug));
+  const liveSlugs = new Set(G.liveMarkets.map(m=>m.slug));
+  for (const slug of Object.keys(G.windows)) { if (!liveSlugs.has(slug) && !slugsWithBets.has(slug)) delete G.windows[slug]; }
+}
+
+function updateBetSnapshots(mkt, win) {
+  const now = Math.floor(Date.now() / 1000);
+  if (!mkt.endTs) return;
+  const secsLeft = mkt.endTs - now;
+  const bet = G.openBets.find(b => b.slug === mkt.slug);
+  if (!bet) return;
+  if (mkt.assetPrice) bet.currentPrice = mkt.assetPrice;
+  if (secsLeft >= 3 && secsLeft <= 35 && mkt.assetPrice) { bet.priceSnapshots.push({ts:now,price:mkt.assetPrice}); if(bet.priceSnapshots.length>30) bet.priceSnapshots.shift(); }
+  if (secsLeft >= 8 && secsLeft <= 25 && Math.abs(mkt.upOdds-mkt.downOdds) < 0.90) { bet.oddsSnapshots.push({ts:now,up:mkt.upOdds,down:mkt.downOdds}); if(bet.oddsSnapshots.length>20) bet.oddsSnapshots.shift(); }
+}
+
+function resolveBets() {
+  const now = Math.floor(Date.now() / 1000);
+  const RESOLVE_DELAY = 15;
+  const due = G.openBets.filter(b => b.endTs && now >= b.endTs + RESOLVE_DELAY);
+
+  for (const bet of due) {
+    let won = null;
+    let method = '';
+    const isLive = bet.liveOrderId || G.serverMode === 'live';
+
+    // METHOD 1: Server already fetched Polymarket API resolution
+    const mktData = G.liveMarkets.find(m => m.slug === bet.slug);
+    if (mktData && mktData.resolved && mktData.resolvedOutcome) {
+      won = (bet.dir === mktData.resolvedOutcome);
+      method = `API Polymarket: resultado=${mktData.resolvedOutcome}`;
+      bet.resolvedViaAPI = true;
+
+    // METHOD 2: Ask server to verify via Polymarket API
+    } else if (!bet._verifyRequested || (bet._verifyRequested && !bet._verifyResult && now > (bet._verifyTs || 0) + 15)) {
+      // Request verification (or retry every 15 seconds)
+      bet._verifyRequested = true;
+      bet._verifyTs = now;
+      bet._verifyAttempts = (bet._verifyAttempts || 0) + 1;
+      fetch('/api/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug: bet.slug, dir: bet.dir }),
+      }).then(r => r.json()).then(result => {
+        if (result && result.resolved && result.outcome) {
+          bet._verifyResult = result;
+          log(`🔍 Verificado ${bet.asset}/${bet.tf}: ${result.outcome} (${result.won ? 'WIN' : 'LOSS'})`, result.won ? 'ok' : 'err');
+        }
+      }).catch(() => {});
+      continue;
+
+    // METHOD 2b: Verification response received
+    } else if (bet._verifyResult && bet._verifyResult.resolved) {
+      won = bet._verifyResult.won;
+      method = `API verificada: ${bet._verifyResult.outcome}`;
+      bet.resolvedViaAPI = true;
+
+    // LIVE MODE: NEVER use snapshots — always wait for API
+    } else if (isLive) {
+      // Keep retrying API every 15 seconds for up to 5 minutes
+      if (now < bet.endTs + 300) {
+        continue; // Keep waiting for API
+      }
+      // After 5 min, mark as PENDING (needs manual check)
+      bet.status = 'pending';
+      bet.pnl = null;
+      G.openBets = G.openBets.filter(b => b.id !== bet.id);
+      log(`⚠️ ${bet.asset}/${bet.tf} ${bet.dir} — API no responde — PENDIENTE (verificar en Polymarket)`, 'warn');
+      sendOpenBetSlugs();
+      continue;
+
+    // PAPER MODE: Use snapshots as fallback (with rounded prices like Polymarket)
+    } else if (bet.priceSnapshots.length >= 3 && bet.refPrice) {
+      const prices = bet.priceSnapshots.map(s => s.price).sort((a, b) => a - b);
+      const medianPrice = prices[Math.floor(prices.length / 2)];
+      const roundedRef = bet.refPrice;
+      const wentUp = medianPrice >= roundedRef; // >= because Polymarket uses "greater than or equal"
+      won = (bet.dir === 'UP' && wentUp) || (bet.dir === 'DOWN' && !wentUp);
+      const fmtP = p => p >= 100 ? p.toLocaleString('en-US', {maximumFractionDigits: 2}) : p.toFixed(2);
+      method = `mediana $${fmtP(medianPrice)} vs ref $${fmtP(roundedRef)} → ${wentUp ? '↑SUBIÓ/=' : '↓BAJÓ'}`;
+
+    // PAPER MODE: Wait longer
+    } else if (now < bet.endTs + 90) {
+      continue;
+
+    // Mark as PENDING
+    } else {
+      bet.status = 'pending';
+      bet.pnl = null;
+      G.openBets = G.openBets.filter(b => b.id !== bet.id);
+      log(`⚠️ ${bet.asset}/${bet.tf} ${bet.dir} — SIN DATOS — PENDIENTE`, 'warn');
+      sendOpenBetSlugs();
+      continue;
+    }
+
+    if (won === null) continue;
+
+    bet.pnl = won ? bet.profit : bet.loss;
+    bet.status = won ? 'win' : 'loss';
+    G.capital += bet.pnl;
+    G.dailyPnl += bet.pnl;
+    G.peak = Math.max(G.peak, G.capital);
+    G.capHistory.push(parseFloat(G.capital.toFixed(2)));
+    if (G.capHistory.length > 300) G.capHistory.shift();
+    G.openBets = G.openBets.filter(b => b.id !== bet.id);
+
+    const modeTag = bet.liveOrderId ? '🔴' : '📄';
+    const detail = won
+      ? `GANANCIA +$${bet.profit.toFixed(2)} | cap: $${G.capital.toFixed(2)}`
+      : `PÉRDIDA -$${bet.size.toFixed(2)} | cap: $${G.capital.toFixed(2)}`;
+    log(`${modeTag} ${won ? '✓ WIN' : '✗ LOSS'} ${bet.asset}/${bet.tf} ${bet.dir} | ${method} | ${detail}`, won ? 'ok' : 'err');
+    sendOpenBetSlugs();
+  }
+
+  if (due.length > 0) { renderHistory(); updateStats(); drawChart(); saveState(); }
+}
+
+// ── Technical Analysis (RSI, EMA, Momentum) — from v11 ──────
+function calcTA(win) {
+  const ph = win.priceHistory || [];
+  if (ph.length < 2) return null;
+  const prices = ph.map(x => x.price);
+  const n = prices.length;
+
+  function ema(arr, period) {
+    const k = 2 / (period + 1);
+    let e = arr[0];
+    for (let i = 1; i < arr.length; i++) e = arr[i] * k + e * (1 - k);
+    return e;
+  }
+  const ema5  = n >= 5  ? ema(prices.slice(-Math.min(n, 5)),  5)  : null;
+  const ema10 = n >= 8  ? ema(prices.slice(-Math.min(n, 10)), 10) : null;
+  const ema20 = n >= 15 ? ema(prices.slice(-Math.min(n, 20)), 20) : null;
+  const emaBull = ema5 && ema10 ? ema5 > ema10 : (ema5 ? prices[n - 1] > ema5 : null);
+
+  const rsiPeriod = Math.min(14, n - 1);
+  let rsi = null;
+  if (rsiPeriod >= 2) {
+    let gains = 0, losses = 0;
+    for (let i = n - rsiPeriod; i < n; i++) {
+      const d = prices[i] - prices[i - 1];
+      if (d > 0) gains += d; else losses -= d;
+    }
+    const avgG = gains / rsiPeriod;
+    const avgL = losses / rsiPeriod;
+    rsi = avgL === 0 ? 100 : avgG === 0 ? 0 : 100 - 100 / (1 + avgG / avgL);
+    rsi = parseFloat(rsi.toFixed(1));
+  }
+
+  const momPeriod = Math.min(5, n - 1);
+  const momentum = n > momPeriod ? ((prices[n - 1] / prices[n - 1 - momPeriod]) - 1) * 100 : null;
+
+  let candleBias = 0;
+  const cbLen = Math.min(5, n);
+  if (cbLen >= 2) {
+    const slice = prices.slice(-cbLen);
+    for (let i = 1; i < slice.length; i++) {
+      candleBias += slice[i] > slice[i - 1] ? 1 : slice[i] < slice[i - 1] ? -1 : 0;
+    }
+  }
+
+  return { ema5, ema10, ema20, emaBull, rsi, momentum, candleBias, n };
+}
+
+function calcUnreal(bet) {
+  const mkt = G.liveMarkets.find(m => m.slug === bet.slug);
+  const curOdds = mkt ? (bet.dir === 'UP' ? mkt.upOdds : mkt.downOdds) : bet.odds;
+  const bid = Math.max(curOdds - HALF_SPREAD, 0.01);
+  const curValue = bet.shares * bid;
+  const costBasis = bet.shares * bet.askPrice;
+  return parseFloat((curValue - costBasis).toFixed(2));
+}
+
+// ── Render functions ─────────────────────────────────────────
+function renderCards() {
+  const container = document.getElementById('cards-container');
+  const mkts = G.liveMarkets;
+  document.getElementById('mkt-count').textContent = `(${mkts.length})`;
+  document.getElementById('mkt-status').textContent = `${mkts.length} mkts | ${G.openBets.length} open | ${G.serverMode}`;
+  if (!mkts.length) { container.innerHTML = '<div class="no-data">Buscando mercados…<span class="blink"></span></div>'; return; }
+  const now = Math.floor(Date.now() / 1000);
+
+  container.innerHTML = mkts.map(mkt => {
+    const cfg = TF_CFG[mkt.tf]||TF_CFG['5m']; const win = G.windows[mkt.slug]||{};
+    const rem = mkt.endTs ? Math.max(0, mkt.endTs-now) : 0;
+    const pct = win.pct || Math.min(100,((mkt.sec||cfg.sec)-rem)/(mkt.sec||cfg.sec)*100);
+    const remStr = rem>=3600?`${Math.floor(rem/3600)}:${pad(Math.floor((rem%3600)/60))}:${pad(rem%60)}`:`${Math.floor(rem/60)}:${pad(rem%60)}`;
+
+    let barColor='#4a5568';
+    if(pct<cfg.entryPct)barColor='var(--amber)';else if(pct<cfg.exitPct)barColor='var(--up)';else barColor='var(--down)';
+
+    const ob = G.openBets.find(b=>b.slug===mkt.slug);
+    let cardClass = ob ? 'mcard bet-open' : 'mcard poly-live';
+    const price = mkt.assetPrice||null;
+    const refP = mkt.refPrice || win.windowStartPrice;
+    const ac = ASSET_COLORS[mkt.asset]||'inherit';
+    const fmtP = p => p>=100?p.toLocaleString('en-US',{maximumFractionDigits:2}):p>1?p.toFixed(3):p.toFixed(5);
+
+    // Signal
+    const sig = win.lastSig||null;
+    let sigHtml='';
+    if(sig){
+      let pc,pt;
+      if(!sig.dir){pc='sig-wait';pt=pct<cfg.entryPct?'⏱ ESPERANDO':pct>=cfg.exitPct?'⛔ TARDE':'〰 NEUTRO';}
+      else{pc=sig.dir==='UP'?'sig-up':'sig-down';pt=sig.dir==='UP'?'↑ UP':'↓ DOWN';}
+      sigHtml=`<div class="sig-row"><span class="sig-pill ${pc}">${pt}</span>${sig.conf?`<span style="font-size:9px;font-family:var(--mono);color:var(--blue)">${sig.conf.toFixed(0)}%</span>`:''}<span class="sig-info">${sig.reason||''}</span></div>`;
+    }
+
+    // TA indicators (from v11)
+    let taHtml = '';
+    {
+      const ta = calcTA(win);
+      if (ta) {
+        const mkTA = (name, bull, valStr) => {
+          const cls = bull === true ? 'ta-bull' : bull === false ? 'ta-bear' : 'ta-neut';
+          const icon = bull === true ? '▲' : bull === false ? '▼' : '—';
+          return `<div class="ta-pill ${cls}"><span class="ta-name">${icon} ${name}</span><span class="ta-val">${valStr}</span></div>`;
+        };
+        const rsiBull  = ta.rsi !== null ? (ta.rsi > 55 ? true : ta.rsi < 45 ? false : null) : null;
+        const momBull  = ta.momentum !== null ? (ta.momentum > 0 ? true : ta.momentum < 0 ? false : null) : null;
+        const emaBull  = ta.emaBull !== null ? ta.emaBull : null;
+        const cbBull   = ta.candleBias > 0 ? true : ta.candleBias < 0 ? false : null;
+        const rsiStr   = ta.rsi !== null ? ta.rsi.toFixed(0) : `n=${ta.n}`;
+        const emaStr   = emaBull !== null ? (emaBull ? 'bull' : 'bear') : `n=${ta.n}`;
+        const momStr   = ta.momentum !== null ? (ta.momentum >= 0 ? '+' : '') + ta.momentum.toFixed(3) + '%' : `n=${ta.n}`;
+        const cbStr    = `${ta.candleBias > 0 ? '+' : ''}${ta.candleBias}/${Math.min(4, ta.n - 1)}`;
+        taHtml = `
+          <div class="ta-hdr">Indicadores técnicos</div>
+          <div class="ta-grid">
+            ${mkTA('RSI', rsiBull, rsiStr)}
+            ${mkTA('EMA', emaBull, emaStr)}
+            ${mkTA('MOM', momBull, momStr)}
+            ${mkTA('VELAS', cbBull, cbStr)}
+          </div>`;
+      } else {
+        taHtml = `<div class="ta-hdr" style="color:var(--text3)">TA — acumulando (${(win.priceHistory || []).length} ticks)</div>`;
+      }
+    }
+
+    // Bet info
+    let betHtml='';
+    if(win.betPlaced&&win.betTrade){
+      const bt=win.betTrade; const bdc=win.betDir==='UP'?'var(--up)':'var(--down)';
+      const liveTag = ob?.liveOrderId ? '<span style="color:var(--down);font-size:8px">🔴 LIVE</span>' : '<span style="color:var(--text3);font-size:8px">📄 PAPER</span>';
+      betHtml=`<div class="bet-box">
+        <div class="bet-stamp">${liveTag} apostado ${win.betTime}</div>
+        <div class="bet-row"><span class="bet-k">Dir</span><span class="bet-v" style="color:${bdc}">${win.betDir}</span></div>
+        <div class="bet-row"><span class="bet-k">Odds/Ask</span><span class="bet-v">${(bt.odds*100).toFixed(1)}¢/${(bt.ask*100).toFixed(1)}¢</span></div>
+        <div class="bet-row"><span class="bet-k">Si gana</span><span class="bet-v" style="color:var(--up)">+$${bt.profit.toFixed(2)}</span></div>
+        <div class="bet-row"><span class="bet-k">Si pierde</span><span class="bet-v" style="color:var(--down)">-$${P.betSize.toFixed(2)}</span></div>
+        <div class="bet-row"><span class="bet-k">Snaps</span><span class="bet-v">${(ob?.priceSnapshots||[]).length}</span></div>
+      </div>`;
+    }
+
+    return `<div class="${cardClass}">
+      <div class="mc-head">
+        <div><div class="mc-asset" style="color:${ac}">${mkt.asset} <span style="color:var(--text3);font-size:10px">${mkt.tf}</span></div></div>
+        <div class="mc-timer"><div class="mc-time" style="color:${barColor}">${remStr}</div><div class="mc-pct" style="color:${barColor}">${pct.toFixed(0)}%</div></div>
+      </div>
+      <div class="mc-price-row">
+        <div class="mc-price-box"><span class="mc-price-lbl">Precio${mkt.clLive?' ⚡':''}</span><span class="mc-price-cur" style="color:${ac}">${price?'$'+fmtP(price):'⏳'}</span></div>
+        <div class="mc-price-box target-box"><span class="mc-price-lbl" style="color:var(--amber)">Ref</span><span class="mc-price-ref">${refP?'$'+fmtP(refP):'—'}</span></div>
+      </div>
+      <div class="odds-bar-wrap"><div class="odds-labels"><span class="odds-up">${(mkt.upOdds*100).toFixed(1)}¢</span><span class="odds-mid">UP/DOWN</span><span class="odds-down">${(mkt.downOdds*100).toFixed(1)}¢</span></div>
+      <div class="odds-track"><div class="odds-fill" style="width:${(mkt.upOdds*100).toFixed(1)}%"></div><div class="odds-mid-line"></div></div></div>
+      <div class="time-bar-wrap"><div class="time-bar-track"><div class="time-bar-fill" style="width:${Math.max(0,100-pct).toFixed(1)}%;background:${pct<cfg.entryPct?'var(--amber)':pct<cfg.exitPct?'var(--up)':'var(--down)'}"></div></div></div>
+      ${sigHtml}${taHtml}${betHtml}
+    </div>`;
+  }).join('');
+}
+
+function renderOpenBets() {
+  const section=document.getElementById('open-section');const container=document.getElementById('open-container');
+  if(!G.openBets.length){section.style.display='none';return;}section.style.display='';
+  document.getElementById('open-count').textContent=`(${G.openBets.length})`;
+  const now=Math.floor(Date.now()/1000);
+  container.innerHTML=G.openBets.map(bet=>{
+    const rem=bet.endTs?Math.max(0,bet.endTs-now):0;const remStr=`${Math.floor(rem/60)}:${pad(rem%60)}`;
+    const ac=ASSET_COLORS[bet.asset]||'inherit';
+    const liveTag=bet.liveOrderId?'🔴':'📄';
+    return `<div class="open-row"><div class="open-top">
+      <span class="open-asset" style="color:${ac}">${liveTag} ${bet.asset}/${bet.tf}</span>
+      <span class="${bet.dir==='UP'?'open-dir-up':'open-dir-down'}">${bet.dir}</span>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--up)">+$${bet.profit.toFixed(2)}</span>
+      <span style="font-family:var(--mono);color:var(--amber)">⏳${remStr}</span>
+    </div></div>`;
+  }).join('');
+}
+
+function renderPrices() {
+  const list=document.getElementById('price-list');if(!G.liveMarkets.length){list.innerHTML='';return;}
+  const seen={};const rows=[];
+  for(const mkt of G.liveMarkets){
+    if(seen[mkt.asset])continue;seen[mkt.asset]=true;
+    const p=mkt.assetPrice;if(!p){rows.push(`<div class="price-item"><span class="pi-sym" style="color:${ASSET_COLORS[mkt.asset]}">${mkt.asset}</span><span class="pi-price" style="color:var(--text3)">⏳</span></div>`);continue;}
+    const chg=mkt.assetPricePrev?((p-mkt.assetPricePrev)/mkt.assetPricePrev*100):0;
+    const cc=chg>0?'var(--up)':chg<0?'var(--down)':'var(--text3)';
+    const fmt=p>=100?p.toLocaleString('en-US',{maximumFractionDigits:2}):p>1?p.toFixed(4):p.toFixed(6);
+    rows.push(`<div class="price-item"><span class="pi-sym" style="color:${ASSET_COLORS[mkt.asset]}">${mkt.asset}</span><span class="pi-price">$${fmt}</span><span class="pi-chg" style="color:${cc}">${chg>=0?'▲':'▼'}${Math.abs(chg).toFixed(3)}%</span></div>`);
+  }
+  list.innerHTML=rows.join('');
+}
+
+function renderHistory(){
+  const tbody=document.getElementById('hist-body');
+  document.getElementById('hist-count').textContent=`${G.trades.length} trades`;
+  if(!G.trades.length){tbody.innerHTML='<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:16px">Sin trades</td></tr>';return;}
+  tbody.innerHTML=G.trades.slice(0,60).map(t=>{
+    const pnlCls=t.pnl===null?'td-pend':t.pnl>0?'td-pos':'td-neg';
+    let pnlTxt=t.status==='pending'?'⚠️':t.pnl!==null?`${t.pnl>0?'+':''}$${t.pnl.toFixed(2)}`:'OPEN';
+    const sc={open:'#f59e0b',win:'#00d4aa',loss:'#ff4560',pending:'#f59e0b'}[t.status];
+    const live=t.liveOrderId?'🔴':'📄';
+    return `<tr><td>${t.time}</td><td style="color:${ASSET_COLORS[t.asset]||'inherit'};font-weight:700">${t.asset}</td><td>${t.tf}</td><td style="color:${t.dir==='UP'?'var(--up)':'var(--down)'}font-weight:700">${t.dir}</td><td>${(t.odds*100).toFixed(1)}¢</td><td>$${t.size}/${t.shares.toFixed(1)}sh</td><td style="color:var(--up)">+$${t.profit.toFixed(2)}</td><td>${t.conf.toFixed(0)}%</td><td class="${pnlCls}">${pnlTxt}</td><td style="color:${sc}">${live}${t.status.toUpperCase()}</td></tr>`;
+  }).join('');
+}
+
+function updateStats(){
+  const closed=G.trades.filter(t=>t.status==='win'||t.status==='loss');
+  const wins=closed.filter(t=>t.status==='win');
+  const wr=closed.length?(wins.length/closed.length*100).toFixed(0):null;
+  const totalPnl=closed.reduce((a,t)=>a+(t.pnl||0),0);
+  const cc=G.capital-G.start;
+
+  $('sb-capital').textContent=`$${G.capital.toFixed(2)}`;
+  const sub=$('sb-sub');sub.textContent=`${cc>=0?'+':''}$${cc.toFixed(2)} (${(cc/G.start*100).toFixed(2)}%)`;sub.style.color=cc>=0?'var(--up)':'var(--down)';
+  $('st-trades').textContent=G.trades.length; $('st-wr').textContent=wr?`${wr}%`:'—';
+  const best=closed.length?Math.max(...closed.map(t=>t.pnl||0)):null;
+  const worst=closed.length?Math.min(...closed.map(t=>t.pnl||0)):null;
+  $('st-best').textContent=best!==null?`+$${best.toFixed(2)}`:'—';
+  $('st-worst').textContent=worst!==null?`$${worst.toFixed(2)}`:'—';
+  const pnlEl=$('tb-pnl');pnlEl.textContent=`${totalPnl>=0?'+':''}$${totalPnl.toFixed(2)}`;pnlEl.style.color=totalPnl>=0?'var(--up)':'var(--down)';
+  $('tb-capital').textContent=`$${G.capital.toFixed(2)}`; $('tb-trades').textContent=G.trades.length;
+  $('tb-wr').textContent=wr?`${wr}%`:'—'; $('tb-open').textContent=G.openBets.length;
+  const tdEl=$('tb-today');tdEl.textContent=`${G.dailyPnl>=0?'+':''}$${G.dailyPnl.toFixed(2)}`;tdEl.style.color=G.dailyPnl>=0?'var(--up)':'var(--down)';
+  $('rp-conf').textContent=`${P.confMin}%`; $('rp-bet').textContent=`$${P.betSize}`; $('rp-max').textContent=P.maxBets;
+  $('rp-today').textContent=`${G.dailyPnl>=0?'+':''}$${G.dailyPnl.toFixed(2)}`;$('rp-today').style.color=G.dailyPnl>=0?'var(--up)':'var(--down)';
+  $('rp-count').textContent=G.dailyBets;
+}
+
+function drawChart(){
+  const canvas=$('perf-canvas');const ctx=canvas.getContext('2d');const w=canvas.width,h=canvas.height;const data=G.capHistory;if(data.length<2)return;
+  ctx.clearRect(0,0,w,h);const mn=Math.min(...data)*.999,mx=Math.max(...data)*1.001,rng=mx-mn||1;
+  const pts=data.map((v,i)=>({x:i/(data.length-1)*w,y:h-((v-mn)/rng)*h}));const isUp=data[data.length-1]>=G.start;
+  const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,isUp?'rgba(0,212,170,.3)':'rgba(255,69,96,.3)');grad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.beginPath();ctx.moveTo(pts[0].x,h);pts.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(pts[pts.length-1].x,h);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));ctx.strokeStyle=isUp?'#00d4aa':'#ff4560';ctx.lineWidth=1.5;ctx.stroke();
+}
+
+// ── Controls ─────────────────────────────────────────────────
+function startBot(){G.running=true;$('statusChip').textContent='CORRIENDO';$('statusChip').className='badge badge-ok';$('btn-start').style.display='none';$('btn-stop').style.display='';$('main-status').textContent='Analizando…';log('CryptoBot v12 iniciado.','ok');connectWS();}
+function stopBot(){G.running=false;$('statusChip').textContent='PARADO';$('statusChip').className='badge badge-off';$('btn-start').style.display='';$('btn-stop').style.display='none';log('Bot detenido.','warn');saveState();}
+function forceScan(){if(!G.running){log('Bot no iniciado.','warn');return;}log('Scan…','info');updateWindowsFromLive();renderCards();}
+function resetAll(){G.trades=[];G.openBets=[];G.capital=93.59;G.start=93.59;G.peak=93.59;G.dailyPnl=0;G.dailyBets=0;G.capHistory=[93.59];G.windows={};localStorage.removeItem(STORAGE_KEY);renderHistory();updateStats();drawChart();sendOpenBetSlugs();log('Reset. Capital: $93.59','warn');}
+function setParam(key,val,displayId,fmt){
+  P[key]=val;
+  $(displayId).textContent=fmt(val);
+  updateStats();
+  // Push to server so live trading uses the new value
+  fetch('/api/params', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ [key]: val }),
+  }).catch(() => {});
+}
+
+function $(id){return document.getElementById(id)}
+function pad(n){return String(n).padStart(2,'0')}
+function setChip(id,ok,text){const el=$(id);if(!el)return;el.textContent=text;el.className=ok===true?'badge badge-ok':ok===false?'badge badge-off':'badge badge-wait';}
+function log(msg,type='info'){const t=$('log');const div=document.createElement('div');div.className='ll';div.innerHTML=`<span class="lt">${new Date().toLocaleTimeString('es-ES')}</span><span class="lm-${type}">${msg}</span>`;t.appendChild(div);t.scrollTop=t.scrollHeight;while(t.children.length>200)t.removeChild(t.firstChild);}
+function clearLog(){$('log').innerHTML='';log('Log limpiado.','info');}
+
+setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('es-ES');if(G.running){renderCards();renderOpenBets();}},1000);
+setInterval(saveState,30000);
+
+// Init
+loadState(); updateStats(); drawChart(); renderHistory();
+log('CryptoBot v12 listo. Estrategia idéntica a v11.','ok');
+log(`Capital inicial: $${G.capital.toFixed(2)} | Apuesta: $${P.betSize}`, 'info');
+</script>
+</body>
+</html>
